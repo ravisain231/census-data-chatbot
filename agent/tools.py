@@ -1,40 +1,10 @@
-"""Four capabilities. No model-supplied shell program or writable path."""
+"""Constrained reads from the local index and atomic offline findings."""
 
 import json
 import re
-import subprocess
-from collections.abc import Callable
-from dataclasses import dataclass
 from uuid import uuid4
 
 from census import KNOWLEDGE, ROOT, Fact
-
-
-@dataclass
-class Tool:
-    name: str
-    execute: Callable
-    fields: dict
-    description: str
-
-
-def definitions(registry):
-    return [
-        dict(
-            type="function",
-            function=dict(
-                name=t.name,
-                description=t.description,
-                parameters=dict(
-                    type="object",
-                    properties={k: dict(type=v) for k, v in t.fields.items()},
-                    additionalProperties=False,
-                    required=list(t.fields),
-                ),
-            ),
-        )
-        for t in registry.values()
-    ]
 
 
 class Tools:
@@ -45,52 +15,6 @@ class Tools:
         self.trace = []
         self.selected = None
         self._indexes = {}
-        self.registry = {
-            t.name: t
-            for t in [
-                Tool(
-                    "Read",
-                    self.read,
-                    {"path": "string"},
-                    "Read INDEX.json, ontology.json or tenants/<state>/{INDEX,ontology}.json.",
-                ),
-                Tool(
-                    "Bash",
-                    self.bash,
-                    {
-                        "path": "string",
-                        "code": "string",
-                        "year": "integer",
-                        "sex": "string",
-                        "residence": "string",
-                    },
-                    "Filter one indexed fact file. Use * for all codes.",
-                ),
-                Tool(
-                    "Write",
-                    self.write,
-                    {"text": "string"},
-                    "Reserved for creating the finding.",
-                ),
-                Tool(
-                    "Edit",
-                    self.edit,
-                    {"text": "string"},
-                    "Reserved for finalizing the finding.",
-                ),
-            ]
-        }
-
-    def approve(self, tool, args):
-        # The model only discovers context. The host owns the audit trail.
-        path = args.get("path")
-        if not isinstance(path, str) or tool.name not in ("Read", "Bash"):
-            return False
-        return (
-            not self.selected
-            or not path.startswith("tenants/")
-            or path.startswith(f"tenants/{self.selected}/")
-        )
 
     def source_file(self, path):
         # Only the two path grammars below reach here. A selected state
@@ -124,7 +48,7 @@ class Tools:
         self._indexes[path] = json.loads(text)
         return self._indexes[path]
 
-    def bash(self, path, code, year, sex, residence):
+    def lookup(self, path, code, year, sex, residence):
         if not isinstance(path, str) or not re.fullmatch(
             r"tenants/[a-z]+/facts/[a-z_]+\.jsonl", path
         ):
@@ -137,32 +61,18 @@ class Tools:
             or residence not in ("total", "rural", "urban")
         ):
             raise ValueError("Invalid dimensions")
-        # Fixed-string patterns passed as positional arguments, never shell code.
-        match = f'"year":{year},"sex":"{sex}","residence":"{residence}"'
-        pattern = '"code":' if code == "*" else f'"code":"{code}"'
-        result = subprocess.run(
-            [
-                "/bin/bash",
-                "--noprofile",
-                "--norc",
-                "-c",
-                'set -o pipefail; grep -F -- "$1" "$3" | grep -F -- "$2"',
-                "lookup",
-                pattern,
-                match,
-                str(file),
-            ],
-            env={"PATH": "/usr/bin:/bin", "LC_ALL": "C"},
-            capture_output=True,
-            text=True,
-            timeout=3,
-            check=False,
-        )
-        if result.returncode not in (0, 1) or result.stderr:
-            raise RuntimeError("Fact filtering failed")
-        rows = [Fact.model_validate_json(s) for s in result.stdout.splitlines()]
+        # Match parsed fields independently of whitespace or JSON key order.
+        rows = []
+        for line in file.read_text(encoding="utf8").splitlines():
+            row = json.loads(line)
+            if (code == "*" or row["code"] == code) and (
+                row["year"],
+                row["sex"],
+                row["residence"],
+            ) == (year, sex, residence):
+                rows.append(Fact.model_validate(row))
         self.trace.append(
-            f"Bash   {path} · {code} {year} {sex} {residence} · {len(rows)} rows"
+            f"Filter {path} · {code} {year} {sex} {residence} · {len(rows)} rows"
         )
         return [r.model_dump(mode="json") for r in rows]
 
@@ -178,9 +88,12 @@ class Tools:
         if obj.pop("status") != "pending":
             raise ValueError("Already finalized")
         tmp = file.with_suffix(".tmp")
+        finding = json.loads(text)
+        if "trace" in finding:
+            finding["trace"] = [*self.trace, f"Edit   findings/{self.id}.json"]
         with tmp.open("x", encoding="utf8") as out:
             json.dump(
-                {**obj, "status": "complete", "finding": json.loads(text)},
+                {**obj, "status": "complete", "finding": finding},
                 out,
                 ensure_ascii=False,
                 indent=2,

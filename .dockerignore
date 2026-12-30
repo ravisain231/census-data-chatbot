@@ -1,0 +1,9 @@
+.git
+.venv
+.env*
+workspace
+**/__pycache__
+.pytest_cache
+.ruff_cache
+*.mp4
+.streamlit/secrets.toml

@@ -90,30 +90,28 @@ def test_derived(tmp_path):
 
 def test_conflicting_read(tmp_path):
     tools = Tools(tmp_path)
-    original = tools.bash
+    original = tools.lookup
 
     def injected(*args):
         rows = original(*args)
         rows[0]["evidence"][0]["raw"] = "41,974,219"
         return rows
 
-    tools.bash = injected
+    tools.lookup = injected
     r, _ = ask("Odisha population", tools=tools)
     assert r["kind"] == "CONFLICT" and "table" not in r
 
 
 def test_tools(tmp_path):
     t = Tools(tmp_path)
-    assert set(t.registry) == {"Read", "Write", "Edit", "Bash"}
     with pytest.raises(ValueError):
         t.read("../.env")
     with pytest.raises(ValueError):
-        t.bash(
+        t.lookup(
             "tenants/mp/facts/population.jsonl", "23;echo bad", 2011, "persons", "total"
         )
     with pytest.raises(ValueError):
-        t.bash("/etc/passwd", "23", 2011, "persons", "total")
-    assert not t.approve(t.registry["Write"], {})
+        t.lookup("/etc/passwd", "23", 2011, "persons", "total")
     t.write('{"status":"pending"}')
     with pytest.raises(FileExistsError):
         t.write("{}")
@@ -122,36 +120,9 @@ def test_tools(tmp_path):
         t.edit("{}")
 
 
-def test_model_loop_offline(tmp_path):
-    class Fake:
-        model = "scripted"
-
-        def respond(self, messages, tools):
-            if messages[-1]["role"] == "user":
-                assert len(tools) == 4
-                msg = {
-                    "role": "assistant",
-                    "tool_calls": [
-                        {
-                            "id": "1",
-                            "type": "function",
-                            "function": {
-                                "name": "Read",
-                                "arguments": '{"path":"INDEX.json"}',
-                            },
-                        }
-                    ],
-                }
-            else:
-                assert "Odisha" in messages[-1]["content"]
-                msg = {"content": '{"question":"Population of Odisha"}'}
-            return {"choices": [{"message": msg}]}
-
-    r, _ = ask("Odisha headcount", provider=Fake(), tools=Tools(tmp_path))
-    assert "If this matches" in r["summary"] and not r["records"]
-
-
-def test_ui():
+def test_ui(monkeypatch):
+    monkeypatch.delenv("MODEL_URL", raising=False)
+    monkeypatch.delenv("API_URL", raising=False)
     app = AppTest.from_file(str(ROOT / "app.py"), default_timeout=15).run()
     assert not app.exception
     app.chat_input[0].set_value("Compare Karnataka and Odisha population").run()
@@ -191,6 +162,8 @@ def test_current_baseline_is_rejected(tmp_path):
 def test_model_respects_selected_files(tmp_path):
     t = Tools(tmp_path)
     t.selected = "odisha"
-    assert not t.approve(t.registry["Read"], {"path": "tenants/mp/ontology.json"})
-    assert not t.approve(t.registry["Bash"], {"path": "tenants/mp/facts/workers.jsonl"})
-    assert t.approve(t.registry["Read"], {"path": "tenants/odisha/INDEX.json"})
+    with pytest.raises(ValueError):
+        t.read("tenants/mp/ontology.json")
+    with pytest.raises(ValueError):
+        t.lookup("tenants/mp/facts/workers.jsonl", "*", 2011, "persons", "total")
+    assert t.read("tenants/odisha/INDEX.json")

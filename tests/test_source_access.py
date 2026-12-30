@@ -2,7 +2,7 @@
 
 import pytest
 
-from agent.answer import suggest
+from agent.model import Call
 from agent.tools import Tools
 
 STATES = ("mp", "karnataka", "odisha")
@@ -20,7 +20,7 @@ def test_scope(tenant, target, dataset, tmp_path):
 
     def lookup():
         if dataset.endswith("jsonl"):
-            return t.bash(path, "*", 2011, "persons", "total")
+            return t.lookup(path, "*", 2011, "persons", "total")
         return t.read(path)
 
     if tenant == target:
@@ -68,11 +68,6 @@ def test_no_indirection(tmp_path, component):
 
 @pytest.mark.parametrize("tool", ["Write", "Edit"])
 def test_model_cannot_alter_finding(tmp_path, tool):
-    class Provider:
-        def respond(self, messages, tools):
-            call = {"id": "1", "function": {"name": tool, "arguments": '{"text":"{}"}'}}
-            return {"choices": [{"message": {"tool_calls": [call]}}]}
-
     with pytest.raises(ValueError):
-        suggest("Odisha", Provider(), Tools(tmp_path))
+        Call(tool=tool)
     assert not list(tmp_path.iterdir())

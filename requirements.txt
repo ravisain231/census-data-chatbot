@@ -1,5 +1,7 @@
-openai==3.76.1
+fastapi==0.170.8
+httpx==0.28.1
 pydantic==2.14.4
+pydantic-monty==1.7.0
 pytest==9.2.0
-python-dotenv==1.2.5
 streamlit==1.69.0
+uvicorn==0.58.0

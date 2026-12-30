@@ -1,0 +1,35 @@
+services:
+  model:
+    build: {context: ., target: model}
+    image: census-qwen:local
+    pull_policy: never
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8080/health')"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  app:
+    working_dir: /app/project
+    command: ["python", "serve.py"]
+    init: true
+    build: {context: ., target: app}
+    image: census-desk:local
+    pull_policy: never
+    depends_on:
+      model: {condition: service_healthy}
+    environment:
+      MODEL_URL: http://model:8080
+      SESSIONS_DIR: /app/workspace/sessions
+    volumes:
+      - .:/app/project:ro
+      - history:/app/workspace
+    ports: ["127.0.0.1:8000:8000","127.0.0.1:8501:8501"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/health'); u.urlopen('http://localhost:8501/_stcore/health')"]
+      interval: 4s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  history:

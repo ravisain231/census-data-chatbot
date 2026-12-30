@@ -1,31 +1,33 @@
-"""Run the cloud UI with a single trusted preview origin."""
+"""Start both Python processes for this single-machine demo."""
 
 import os
+import subprocess
 import sys
+import time
 from pathlib import Path
 
 if __name__ == "__main__":
     os.chdir(Path(__file__).resolve().parent)
-    options = [
-        "--server.address=0.0.0.0",
-        "--server.port=3000",
-        "--server.headless=true",
-        "--server.fileWatcherType=none",
-    ]
-    host = os.getenv("CODEX_PREVIEW_HOST")
-    if not host and os.getenv("CODESPACE_NAME"):
-        domain = os.environ.get(
-            "GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN", "app.github.dev"
-        )
-        host = f"{os.environ['CODESPACE_NAME']}-3000.{domain}"
-    if host:
-        options.extend(
+    os.environ["API_URL"] = "http://127.0.0.1:8000"
+    children = []
+    try:
+        for command in (
+            ["uvicorn", "api:app", "--host", "0.0.0.0", "--port", "8000"],
             [
-                f"--browser.serverAddress={host}",
-                "--browser.serverPort=443",
-                f"--server.corsAllowedOrigins=https://{host}",
-            ]
-        )
-    os.execv(
-        sys.executable, [sys.executable, "-m", "streamlit", "run", "app.py", *options]
-    )
+                "streamlit",
+                "run",
+                "app.py",
+                "--server.address=0.0.0.0",
+                "--server.headless=true",
+                "--server.fileWatcherType=none",
+            ],
+        ):
+            children.append(subprocess.Popen([sys.executable, "-m", *command]))
+        while all(p.poll() is None for p in children):
+            time.sleep(1)
+        sys.exit(1)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        for p in children:
+            p.terminate()
