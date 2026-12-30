@@ -1,0 +1,42 @@
+{
+  "name": "Odisha",
+  "code": "21",
+  "aliases": [
+    "orissa"
+  ],
+  "places": {
+    "21": "Odisha",
+    "370": "Bargarh",
+    "371": "Jharsuguda",
+    "372": "Sambalpur",
+    "373": "Debagarh",
+    "374": "Sundargarh",
+    "375": "Kendujhar",
+    "376": "Mayurbhanj",
+    "377": "Baleshwar",
+    "378": "Bhadrak",
+    "379": "Kendrapara",
+    "380": "Jagatsinghapur",
+    "381": "Cuttack",
+    "382": "Jajapur",
+    "383": "Dhenkanal",
+    "384": "Anugul",
+    "385": "Nayagarh",
+    "386": "Khordha",
+    "387": "Puri",
+    "388": "Ganjam",
+    "389": "Gajapati",
+    "390": "Kandhamal",
+    "391": "Baudh",
+    "392": "Subarnapur",
+    "393": "Balangir",
+    "394": "Nuapada",
+    "395": "Kalahandi",
+    "396": "Rayagada",
+    "397": "Nabarangapur",
+    "398": "Koraput",
+    "399": "Malkangiri"
+  },
+  "aliases_by_code": {},
+  "density_statement": 4
+}

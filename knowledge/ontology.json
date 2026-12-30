@@ -1,0 +1,15 @@
+{
+  "population": "people",
+  "child population": "people",
+  "literates": "people",
+  "workers": "people",
+  "scheduled caste population": "people",
+  "scheduled tribe population": "people",
+  "literacy rate": "%",
+  "population share": "%",
+  "work participation rate": "%",
+  "decadal growth": "%",
+  "density": "people/km²",
+  "sex ratio": "females per 1,000 males",
+  "child sex ratio": "girls per 1,000 boys"
+}

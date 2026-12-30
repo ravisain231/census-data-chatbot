@@ -1,0 +1,15 @@
+{
+  "population": "facts/population.jsonl",
+  "child population": "facts/child_population.jsonl",
+  "literates": "facts/literates.jsonl",
+  "workers": "facts/workers.jsonl",
+  "scheduled caste population": "facts/scheduled_caste_population.jsonl",
+  "scheduled tribe population": "facts/scheduled_tribe_population.jsonl",
+  "literacy rate": "facts/literacy_rate.jsonl",
+  "population share": "facts/population_share.jsonl",
+  "work participation rate": "facts/work_participation_rate.jsonl",
+  "decadal growth": "facts/decadal_growth.jsonl",
+  "density": "facts/density.jsonl",
+  "sex ratio": "facts/sex_ratio.jsonl",
+  "child sex ratio": "facts/child_sex_ratio.jsonl"
+}
