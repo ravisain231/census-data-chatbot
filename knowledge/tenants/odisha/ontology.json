@@ -37,6 +37,16 @@
     "398": "Koraput",
     "399": "Malkangiri"
   },
-  "aliases_by_code": {},
+  "aliases_by_code": {
+    "377": [
+      "balasore"
+    ],
+    "384": [
+      "angul"
+    ],
+    "386": [
+      "khurda"
+    ]
+  },
   "density_statement": 4
 }

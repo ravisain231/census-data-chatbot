@@ -57,6 +57,13 @@
     "466": "Khandwa (East Nimar)",
     "467": "Burhanpur"
   },
-  "aliases_by_code": {},
+  "aliases_by_code": {
+    "440": [
+      "khargone"
+    ],
+    "466": [
+      "khandwa"
+    ]
+  },
   "density_statement": 4
 }

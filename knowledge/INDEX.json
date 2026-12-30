@@ -51,7 +51,9 @@
     "Jhabua",
     "Alirajpur",
     "Khandwa (East Nimar)",
-    "Burhanpur"
+    "Burhanpur",
+    "khargone",
+    "khandwa"
   ],
   "karnataka": [
     "Karnataka",
@@ -87,9 +89,11 @@
     "Bangalore Rural",
     "Ramanagara",
     "belagavi",
+    "vijayapura",
+    "ballari",
+    "shivamogga",
+    "tumakuru",
     "bengaluru",
-    "bangalore urban",
-    "bengaluru urban",
     "mysuru",
     "kalaburagi",
     "bengaluru rural"
@@ -126,6 +130,9 @@
     "Rayagada",
     "Nabarangapur",
     "Koraput",
-    "Malkangiri"
+    "Malkangiri",
+    "balasore",
+    "angul",
+    "khurda"
   ]
 }
