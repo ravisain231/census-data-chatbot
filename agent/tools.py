@@ -5,13 +5,9 @@ import re
 import subprocess
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any
 from uuid import uuid4
 
-from agent.workspace import Workspace
 from census import KNOWLEDGE, ROOT, Fact
-
-Args = dict[str, Any]
 
 
 @dataclass
@@ -43,7 +39,7 @@ def definitions(registry):
 
 class Tools:
     def __init__(self, folder=ROOT / "workspace" / "findings"):
-        self.knowledge = Workspace(KNOWLEDGE)
+        self.knowledge = KNOWLEDGE
         self.folder = folder
         self.id = uuid4().hex
         self.trace = []
@@ -96,20 +92,44 @@ class Tools:
             or path.startswith(f"tenants/{self.selected}/")
         )
 
+    def source_file(self, path):
+        # Only the two path grammars below reach here. A selected state
+        # restricts both local retrieval and model lookups.
+        if (
+            path.startswith("tenants/")
+            and self.selected
+            and path.split("/")[1] != self.selected
+        ):
+            raise ValueError("Outside the selected geography")
+        current = self.knowledge
+        for part in path.split("/"):
+            if part in ("", ".", ".."):
+                raise ValueError("Invalid source path")
+            current = current / part
+            if current.is_symlink():
+                raise ValueError("Source links are disabled")
+        if not current.is_file():
+            raise ValueError("Missing source file")
+        return current
+
     def read(self, path):
-        if not re.fullmatch(r"(?:tenants/[a-z]+/)?(?:INDEX|ontology)\.json", path):
+        if not isinstance(path, str) or not re.fullmatch(
+            r"(?:tenants/[a-z]+/)?(?:INDEX|ontology)\.json", path
+        ):
             raise ValueError("Only discovery files can be read")
         if path in self._indexes:
             return self._indexes[path]
-        text = self.knowledge.resolve_existing_file(path).read_text(encoding="utf8")
+        text = self.source_file(path).read_text(encoding="utf8")
         self.trace.append(f"Read   {path}")
         self._indexes[path] = json.loads(text)
         return self._indexes[path]
 
     def bash(self, path, code, year, sex, residence):
-        if not re.fullmatch(r"tenants/[a-z]+/facts/[a-z_]+\.jsonl", path):
+        if not isinstance(path, str) or not re.fullmatch(
+            r"tenants/[a-z]+/facts/[a-z_]+\.jsonl", path
+        ):
             raise ValueError("Unknown fact file")
-        file = self.knowledge.resolve_existing_file(path)
+        file = self.source_file(path)
         if (
             not re.fullmatch(r"\d{2,3}|\*", code)
             or year not in (2001, 2011)

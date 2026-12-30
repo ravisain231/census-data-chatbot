@@ -2,7 +2,13 @@
 
 Ask questions about the 2011 Census of India in Karnataka, Madhya Pradesh and Odisha. The app runs locally without an API key. Every reported figure comes from an indexed table cell or an explicit calculation over cited cells.
 
-## Run
+## Cloud
+
+The repository includes a Python 3.12 development container for GitHub Codespaces. It installs the dependencies on creation and starts Census Desk on port 3000. Keep the forwarded port private. Open it from the Ports panel when the service is ready.
+
+For an existing cloud checkout, install the dependencies below and run `python serve.py`. Set `CODEX_PREVIEW_HOST` to the authenticated preview hostname when using an HTTPS proxy. Verify readiness at `/_stcore/health`. Use this entry point only behind a private gateway.
+
+## Run locally
 
 Use Python 3.12 on Linux, macOS or Windows with WSL. The lookup uses /bin/bash and grep. Run the following commands inside the extracted project folder.
 
@@ -38,8 +44,7 @@ app.py                        Streamlit history, state selection and evidence
 agent/
   query.py                    English intent and dimension parsing
   answer.py                   scoped lookup, ranking and calculations
-  loop.py                     bounded optional model loop
-  tools.py, workspace.py      tool definitions and path containment
+  tools.py                    tool definitions and Census file access
 sources/                      supplied reports in Markdown
 ingest.py                     reproducible table extraction and checks
 census.py                     dimension keys, evidence and conflict policy
@@ -86,10 +91,4 @@ The index contains 3 states and 110 districts on 2011 boundaries. The 13 measure
 
 Use short English questions with one measure at a time. City, village, current estimates, unrestricted narrative search and unindexed indicators are outside scope. The grammar is bounded and can misinterpret complicated phrasing. Check the returned dimensions. When comparing more than two records the table shows the records without a pairwise difference.
 
-Run **python ingest.py** from the project root to regenerate the index from the three supplied Markdown files. The parser handles the density/proportion table swap and is specific to these report layouts. The supplied page markers differ from PDF page numbers. The mapping in ingest.py was checked against the indexed statement headings using extracted PDF text for MP and OCR for Karnataka and Odisha. The tests compare every indexed observation with its Markdown cell. The PDF check covered headings and spot checks, not a second transcription of every cell. See [source details and reused code](THIRD_PARTY.md).
-
-## Interview discussion
-
-The application uses ordinary files because three reports fit comfortably on disk and exact scoped lookups are easy to audit. The most important distinction is between repeated evidence and independent facts. A second occurrence increases provenance without giving a value another vote. The main trade-off is maintaining explicit table mappings and a bounded query grammar. At larger scale, measure lookup latency, track manual review outcomes and validate new report layouts before extending coverage.
-
-Implementation was AI-assisted. The third-party notices identify adapted code. The evaluation, regression tests and per-answer evidence are the checks to rerun before presenting a change.
+Run **python ingest.py** from the project root to regenerate the index from the three supplied Markdown files. The parser handles the density/proportion table swap and is specific to these report layouts. The supplied page markers differ from PDF page numbers. The mapping in ingest.py was checked against the indexed statement headings using extracted PDF text for MP and OCR for Karnataka and Odisha. The tests compare every indexed observation with its Markdown cell. The PDF check covered headings and spot checks, not a second transcription of every cell. See [report sources](sources/README.md).

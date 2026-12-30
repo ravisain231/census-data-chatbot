@@ -127,8 +127,8 @@ def test_model_loop_offline(tmp_path):
         model = "scripted"
 
         def respond(self, messages, tools):
-            assert len(tools) == 4
             if messages[-1]["role"] == "user":
+                assert len(tools) == 4
                 msg = {
                     "role": "assistant",
                     "tool_calls": [
@@ -155,7 +155,7 @@ def test_ui():
     app = AppTest.from_file(str(ROOT / "app.py"), default_timeout=15).run()
     assert not app.exception
     app.chat_input[0].set_value("Compare Karnataka and Odisha population").run()
-    assert not app.exception and len(app.dataframe[0].value) == 2
+    assert not app.exception and len(app.table[0].value) == 2
     app.chat_input[0].set_value("literacy rate of Odisha").run()
     assert app.metric[0].value == "72.9%"
     app.selectbox[0].select("Karnataka").run()

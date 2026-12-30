@@ -4,9 +4,8 @@ import json
 import os
 from itertools import product
 
-from agent.loop import run_agent
 from agent.query import Clarify, parse
-from agent.tools import Tools
+from agent.tools import Tools, definitions
 from census import UNITS, Fact, Key, resolve
 
 
@@ -18,12 +17,13 @@ class OpenAIProvider:
         self.client = OpenAI(timeout=18, max_retries=0)
 
     def respond(self, messages, tools):
-        return self.client.chat.completions.create(
+        response = self.client.chat.completions.create(
             model=self.model,
             messages=list(messages),
-            tools=list(tools),
+            tools=list(tools) or None,
             response_format={"type": "json_object"},
         )
+        return response.model_dump(exclude_none=True)
 
 
 PROMPT = """Interpret an English Indian Census question. Use Read on INDEX.json and ontology.json
@@ -152,14 +152,7 @@ def ask(question, selected=None, previous=None, tools=None, provider=None):
             if not provider:
                 raise
             try:
-                plan = run_agent(
-                    question,
-                    provider=provider,
-                    registry=tools.registry,
-                    permissions=tools,
-                    instructions=PROMPT,
-                )
-                rewrite = json.loads(plan.text)["question"]
+                rewrite = suggest(question, provider, tools)
             except Exception:
                 raise Clarify(
                     "The optional model could not interpret the question. "
@@ -177,3 +170,38 @@ def ask(question, selected=None, previous=None, tools=None, provider=None):
     tools.edit(json.dumps({**result, "trace": tools.trace}))
     result["trace"] = tools.trace
     return result, query
+
+
+def suggest(question, provider, tools):
+    """One optional batch of census discovery calls, followed by a JSON rewrite."""
+    context = [
+        {"role": "system", "content": PROMPT},
+        {"role": "user", "content": question},
+    ]
+    proposal = provider.respond(context, definitions(tools.registry))["choices"][0][
+        "message"
+    ]
+    requests = proposal.get("tool_calls", [])
+    if requests:
+        if len(requests) > 4:
+            raise ValueError("Too many discovery requests")
+        context.append(proposal)
+        for request in requests:
+            spec = request["function"]
+            capability = tools.registry[spec["name"]]
+            params = json.loads(spec["arguments"])
+            if not tools.approve(capability, params):
+                raise ValueError("Request outside Census scope")
+            payload = capability.execute(**params)
+            if capability.name == "Bash":
+                # The model only needs to know whether a scope exists.
+                payload = {"available_rows": len(payload)}
+            context.append(
+                {
+                    "role": "tool",
+                    "tool_call_id": request["id"],
+                    "content": json.dumps(payload),
+                }
+            )
+        proposal = provider.respond(context, [])["choices"][0]["message"]
+    return json.loads(proposal["content"])["question"]
