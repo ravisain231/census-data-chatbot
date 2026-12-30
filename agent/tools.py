@@ -47,6 +47,8 @@ class Tools:
         self.folder = folder
         self.id = uuid4().hex
         self.trace = []
+        self.selected = None
+        self._indexes = {}
         self.registry = {
             t.name: t
             for t in [
@@ -85,14 +87,24 @@ class Tools:
 
     def approve(self, tool, args):
         # The model only discovers context. The host owns the audit trail.
-        return tool.name in ("Read", "Bash")
+        path = args.get("path")
+        if not isinstance(path, str) or tool.name not in ("Read", "Bash"):
+            return False
+        return (
+            not self.selected
+            or not path.startswith("tenants/")
+            or path.startswith(f"tenants/{self.selected}/")
+        )
 
     def read(self, path):
         if not re.fullmatch(r"(?:tenants/[a-z]+/)?(?:INDEX|ontology)\.json", path):
             raise ValueError("Only discovery files can be read")
+        if path in self._indexes:
+            return self._indexes[path]
         text = self.knowledge.resolve_existing_file(path).read_text(encoding="utf8")
         self.trace.append(f"Read   {path}")
-        return json.loads(text)
+        self._indexes[path] = json.loads(text)
+        return self._indexes[path]
 
     def bash(self, path, code, year, sex, residence):
         if not re.fullmatch(r"tenants/[a-z]+/facts/[a-z_]+\.jsonl", path):
@@ -124,6 +136,7 @@ class Tools:
             capture_output=True,
             text=True,
             timeout=3,
+            check=False,
         )
         if result.returncode not in (0, 1) or result.stderr:
             raise RuntimeError("Fact filtering failed")

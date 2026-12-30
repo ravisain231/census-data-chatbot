@@ -186,3 +186,11 @@ def test_urban_and_rural_bangalore_are_distinct(tmp_path):
 def test_current_baseline_is_rejected(tmp_path):
     r, _ = ask("How many people live in Karnataka today?", tools=Tools(tmp_path))
     assert r["kind"] == "MISSING_DATA"
+
+
+def test_model_respects_selected_files(tmp_path):
+    t = Tools(tmp_path)
+    t.selected = "odisha"
+    assert not t.approve(t.registry["Read"], {"path": "tenants/mp/ontology.json"})
+    assert not t.approve(t.registry["Bash"], {"path": "tenants/mp/facts/workers.jsonl"})
+    assert t.approve(t.registry["Read"], {"path": "tenants/odisha/INDEX.json"})

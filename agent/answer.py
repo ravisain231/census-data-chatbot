@@ -140,6 +140,7 @@ def answer(q, tools):
 
 def ask(question, selected=None, previous=None, tools=None, provider=None):
     tools = tools or Tools()
+    tools.selected = selected
     tools.write(
         json.dumps({"status": "pending", "question": question, "selected": selected})
     )
@@ -173,6 +174,6 @@ def ask(question, selected=None, previous=None, tools=None, provider=None):
     except Clarify as exc:
         result = dict(kind="MISSING_DATA", summary=str(exc), records=[])
         query = None
-    tools.edit(json.dumps(result))
+    tools.edit(json.dumps({**result, "trace": tools.trace}))
     result["trace"] = tools.trace
     return result, query
